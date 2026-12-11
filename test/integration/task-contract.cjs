@@ -6,10 +6,24 @@ module.exports = function taskContract(project) {
   const { GET, POST, PATCH, defaults } = cds.test(project);
   defaults.validateStatus = () => true;
 
-  const openID = "22222222-2222-4222-8222-222222222222";
-  const completedID = "33333333-3333-4333-8333-333333333333";
-  const absentID = "44444444-4444-4444-8444-444444444444";
   const base = "/odata/v4/tasks";
+  const cases = [
+    {
+      name: "the action completes an open task, persists it and rejects repetition",
+      id: "22222222-2222-4222-8222-222222222222",
+      initialStatus: "open",
+      steps: [
+        { httpStatus: 200, taskStatus: "completed", storedStatus: "completed" },
+        { httpStatus: 409, errorCode: "TASK_ALREADY_COMPLETED", storedStatus: "completed" },
+      ],
+    },
+    {
+      name: "completing a missing task is rejected",
+      id: "44444444-4444-4444-8444-444444444444",
+      initialStatus: null,
+      steps: [{ httpStatus: 404, errorCode: "TASK_NOT_FOUND", storedStatus: null }],
+    },
+  ];
 
   async function seed(ID, status) {
     await cds.run(
@@ -17,33 +31,37 @@ module.exports = function taskContract(project) {
     );
   }
 
-  test("the action completes an open task and persists the decision", async () => {
-    await seed(openID, "open");
-    const response = await POST(base + "/completeTask", { ID: openID });
-    assert.equal(response.status, 200, JSON.stringify(response.data));
-    assert.equal(response.data.status, "completed");
+  for (const { name, id, initialStatus, steps } of cases) {
+    test(name, async () => {
+      if (initialStatus !== null) await seed(id, initialStatus);
 
-    const stored = await GET(base + "/Tasks(" + openID + ")");
-    assert.equal(stored.status, 200);
-    assert.equal(stored.data.status, "completed");
+      for (const expected of steps) {
+        const response = await POST(base + "/completeTask", { ID: id });
+        assert.equal(response.status, expected.httpStatus, JSON.stringify(response.data));
+        if ("taskStatus" in expected) {
+          assert.equal(response.data.status, expected.taskStatus);
+        } else {
+          assert.equal(response.data.error.code, expected.errorCode);
+        }
 
-    const repeated = await POST(base + "/completeTask", { ID: openID });
-    assert.equal(repeated.status, 409, JSON.stringify(repeated.data));
-    assert.equal(repeated.data.error.code, "TASK_ALREADY_COMPLETED");
-  });
+        const stored = await GET(base + "/Tasks(" + id + ")");
+        if (expected.storedStatus === null) {
+          assert.equal(stored.status, 404, JSON.stringify(stored.data));
+        } else {
+          assert.equal(stored.status, 200, JSON.stringify(stored.data));
+          assert.equal(stored.data.status, expected.storedStatus);
+        }
+      }
+    });
+  }
 
   test("generic writes cannot bypass the command", async () => {
-    await seed(completedID, "completed");
-    const response = await PATCH(base + "/Tasks(" + completedID + ")", { status: "open" });
+    const id = "33333333-3333-4333-8333-333333333333";
+    await seed(id, "completed");
+    const response = await PATCH(base + "/Tasks(" + id + ")", { status: "open" });
     assert.ok([403, 405].includes(response.status), JSON.stringify(response.data));
-    const stored = await GET(base + "/Tasks(" + completedID + ")");
+    const stored = await GET(base + "/Tasks(" + id + ")");
     assert.equal(stored.status, 200);
     assert.equal(stored.data.status, "completed");
-  });
-
-  test("completing a missing task is rejected", async () => {
-    const response = await POST(base + "/completeTask", { ID: absentID });
-    assert.equal(response.status, 404, JSON.stringify(response.data));
-    assert.equal(response.data.error.code, "TASK_NOT_FOUND");
   });
 };

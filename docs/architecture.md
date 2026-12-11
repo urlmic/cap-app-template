@@ -44,6 +44,45 @@ Classify each slice before adding structure.
 
 The sample action demonstrates a complete behavioral command with an application use case and a small operation-specific persistence port. It can be called from another adapter and tested without CAP. Use direct CAP generic providers for straightforward CRUD and reads. Introduce additional use cases or adapters when they provide meaningful separation of responsibilities. Ordinary functions and explicit ports are sufficient for this example.
 
+## Feature-oriented organization
+
+The starter groups its few modules by responsibility to make the boundaries visible. As the application grows, group code by cohesive business capability when that improves change locality. Typical signals are changes to a capability repeatedly touching several global layer directories, independently evolving capabilities, or tests and ownership that are difficult to associate with their feature.
+
+For example, an application with tasks and projects might adopt the following structure.
+
+```text
+src/
+  tasks/
+    task.ts
+    complete-task.ts
+    task-store.ts
+  projects/
+    project.ts
+    archive-project.ts
+    project-store.ts
+srv/
+  tasks/
+    task-service.cds
+    task-service.ts
+  projects/
+    project-service.cds
+    project-service.ts
+db/
+  tasks/
+  projects/
+test/
+  unit/
+    tasks/
+    projects/
+  integration/
+    tasks/
+    projects/
+```
+
+Keep CAP's model and service boundaries while organizing their contents by capability. The same inward dependency rule applies inside each feature. Add local domain, application and adapter subdirectories when a feature itself has enough modules to benefit. Update test discovery and model/build verification when moving files.
+
+Choose feature boundaries around coherent business behavior and data ownership. Closely coupled operations sharing an invariant belong together. Use explicit contracts for cross-feature dependencies and avoid cycles. Extract shared definitions only when multiple capabilities genuinely need the same contract. Feature organization can remain inside one package and one deployment.
+
 ## Configuration and effects
 
 Use CAP configuration profiles and service bindings for framework and infrastructure settings. Validate custom settings explicitly. A direct parser is appropriate for a few scalar values. Consider runtime schema libraries for complex structures, or JSON Schema when several consumers need the same machine-readable contract. Keep one authoritative definition and distinguish invalid values from missing values.
@@ -65,6 +104,8 @@ Use one package while the application shares dependencies, build artifacts, depl
 | Service | Test the actual action, persistence and protection against generic writes through HTTP. |
 | Build | Compile the CDS model and TypeScript handlers, then exercise the HTTP contract using the generated JavaScript. |
 | Production integrations | Add targeted environment tests when actual production bindings and dependencies exist. |
+
+The source and compiled application share the same HTTP contract. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the data-driven testing convention.
 
 The test environment uses in-memory SQLite. A successful local test establishes the tested behavior for that environment. It does not establish HANA-specific behavior, BTP authorization or deployment correctness.
 
