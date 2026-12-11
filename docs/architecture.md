@@ -8,13 +8,17 @@ This starter keeps one CAP application package and lets the framework supply gen
 flowchart TD
     Client["HTTP client"] --> Service["srv/task-service.cds"]
     Service --> Handler["srv/task-service.ts"]
-    Handler --> Rule["src/domain/task.ts"]
-    Handler --> DB["db/schema.cds · SQLite"]
+    Handler --> UseCase["src/application/complete-task.ts"]
+    Handler --> Store["src/adapters/task-store.ts"]
+    UseCase --> Rule["src/domain/task.ts"]
+    UseCase --> Port["TaskStore port"]
+    Store -. implements .-> Port
+    Store --> DB["db/schema.cds · SQLite"]
 ```
 
 The Tasks projection is read-only. The completeTask action reads the existing state, calls the pure decision function, and updates the database if the decision succeeds. A conditional update compares the observed state with the stored state before changing it. Repeated completion, an absent task and a conflicting update produce explicit errors.
 
-The CAP handler owns the request mapping, persistence operations and error translation. The domain function owns the allowed state transition. CAP manages the handler's request transaction. The CDS status type describes the boundary values, while the domain function defines the behavioral rule.
+The CAP handler maps the request, supplies the CAP-backed TaskStore and translates the result to the API contract. The application use case owns the load-decide-persist sequence and the missing-task and conflict outcomes. The domain function owns the allowed state transition. The TaskStore port describes the persistence operations needed by this use case. Its CAP adapter owns CQN and explicit row mapping. CAP manages the handler's request transaction, which includes the adapter's database calls. The CDS status type describes the boundary values, while the domain function defines the behavioral rule.
 
 ## Responsibility boundaries
 
@@ -23,11 +27,11 @@ The CAP handler owns the request mapping, persistence operations and error trans
 | API and coarse authorization contracts | `srv/*.cds` |
 | Request mapping, CAP handlers and error translation | `srv/*.ts` |
 | Invariants, decisions and transitions | `src/domain/` |
-| Use-case orchestration, if needed | `src/application/` |
+| Use-case orchestration and ports | `src/application/` |
 | Persistence contracts | `db/*.cds` |
-| Persistence and external I/O adapters, if needed | `src/adapters/` |
+| Persistence and external I/O adapters | `src/adapters/` |
 
-Keep dependencies directed from CAP adapters to independent decisions. Do not use CAP requests, CQN, generated model types or database rows as domain inputs. Map the relevant facts to plain TypeScript data. Pass time, identity and other external facts explicitly when they affect a decision.
+Keep dependencies directed inward from CAP adapters to application use cases and domain decisions. The domain and application modules have no CAP imports. Both the handler and persistence adapter depend on the application contract. Do not use CAP requests, CQN, generated model types or database rows as domain inputs. Map the relevant facts to plain TypeScript data. Pass time, identity and other external facts explicitly when they affect a decision.
 
 ## Evolving the application
 
@@ -38,7 +42,7 @@ Classify each slice before adding structure.
 - Queries and reports can use direct read adapters with data shaped for the consumer.
 - Integrations need explicit mappings, transport and failure handling. Introduce independent decision logic when the integration contains policy.
 
-The current action is small enough for direct coordination in the handler. Extract an application use case when the sequence of independent decisions and effects warrants one. Introduce ports shaped around the operation that needs them. Add a persistence adapter when queries or mappings become independently complex.
+The sample action demonstrates a complete behavioral command with an application use case and a small operation-specific persistence port. It can be called from another adapter and tested without CAP. Use direct CAP generic providers for straightforward CRUD and reads. Introduce additional use cases or adapters when they provide meaningful separation of responsibilities. Ordinary functions and explicit ports are sufficient for this example.
 
 ## Configuration and effects
 
@@ -57,6 +61,7 @@ Use one package while the application shares dependencies, build artifacts, depl
 | Boundary | Test |
 | --- | --- |
 | Decision | Test accepted and rejected transitions without CAP. |
+| Application | Test the complete use case with a fake TaskStore, including successful persistence, rejection without writes, missing tasks and conditional-write conflicts. |
 | Service | Test the actual action, persistence and protection against generic writes through HTTP. |
 | Build | Compile the CDS model and TypeScript handlers, then exercise the HTTP contract using the generated JavaScript. |
 | Production integrations | Add targeted environment tests when actual production bindings and dependencies exist. |

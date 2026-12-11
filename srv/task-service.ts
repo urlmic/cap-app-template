@@ -1,13 +1,12 @@
 import cds from "@sap/cds";
-import { completeTask, type TaskStatus } from "../src/domain/task";
+import { taskStore } from "../src/adapters/task-store";
+import { completeTask } from "../src/application/complete-task";
 
-const { SELECT, UPDATE } = cds.ql;
-const tasks = "template.tasks.Tasks";
-
-function readStatus(value: unknown): TaskStatus {
-  if (value === "open" || value === "completed") return value;
-  throw new Error("Unexpected task status from persistence");
-}
+const errors = {
+  TASK_NOT_FOUND: { status: 404, message: "Task not found" },
+  TASK_ALREADY_COMPLETED: { status: 409, message: "Task is already completed" },
+  TASK_CONFLICT: { status: 409, message: "Task changed concurrently" },
+};
 
 export default class TaskService extends cds.ApplicationService {
   async init() {
@@ -21,33 +20,13 @@ export default class TaskService extends cds.ApplicationService {
         });
       }
 
-      const row = await cds.run(SELECT.one.from(tasks).where({ ID: id }));
-      if (!row) {
-        return req.reject({ status: 404, code: "TASK_NOT_FOUND", message: "Task not found" });
+      const result = await completeTask(id, taskStore);
+      if (result.kind === "rejected") {
+        return req.reject({ code: result.code, ...errors[result.code] });
       }
 
-      const status = readStatus(row.status);
-      const decision = completeTask(status);
-      if (decision.kind === "rejected") {
-        return req.reject({
-          status: 409,
-          code: decision.code,
-          message: "Task is already completed",
-        });
-      }
-
-      const changed = await cds.run(
-        UPDATE.entity(tasks).set({ status: decision.status }).where({ ID: id, status }),
-      );
-      if (changed !== 1) {
-        return req.reject({
-          status: 409,
-          code: "TASK_CONFLICT",
-          message: "Task changed concurrently",
-        });
-      }
-
-      return { ID: id, title: row.title, status: decision.status };
+      const task = result.task;
+      return { ID: task.id, title: task.title, status: task.status };
     });
 
     return super.init();

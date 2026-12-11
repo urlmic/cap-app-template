@@ -44,7 +44,9 @@ Read [Architecture](docs/architecture.md) for responsibilities, boundaries, conf
 | `db/` | Persistence models and local sample data |
 | `srv/` | Service contracts and CAP handlers |
 | `src/domain/` | Independent business rules |
-| `test/unit/` | Rule tests without CAP |
+| `src/application/` | Use cases and their ports |
+| `src/adapters/` | CAP-backed persistence and I/O adapters |
+| `test/unit/` | Domain and application tests without CAP |
 | `test/integration/` | HTTP contract tests |
 | `gen/` | Generated build output |
 
