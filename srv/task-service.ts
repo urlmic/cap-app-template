@@ -25,7 +25,7 @@ export default class TaskService extends cds.ApplicationService {
       if (decision.kind === "rejected") return req.reject(409, decision.code);
 
       const changed = await cds.run(
-        UPDATE(tasks).set({ status: decision.status }).where({ ID: id, status }),
+        UPDATE.entity(tasks).set({ status: decision.status }).where({ ID: id, status }),
       );
       if (changed !== 1) return req.reject(409, "TASK_CONFLICT");
 
