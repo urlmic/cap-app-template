@@ -26,3 +26,6 @@ jobs:
         run: |
           npm run format
           git diff -- src srv test
+      - name: Inspect dependency audit
+        if: always()
+        run: npm audit --json || true

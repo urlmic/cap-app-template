@@ -12,6 +12,8 @@ module.exports = function taskContract(project) {
   const base = "/odata/v4/tasks";
 
   before(async () => {
+    const ready = await GET(base + "/$metadata");
+    assert.equal(ready.status, 200, JSON.stringify(ready.data));
     await cds.run(
       cds.ql.INSERT.into("template.tasks.Tasks").entries([
         { ID: openID, title: "Open task", status: "open" },
