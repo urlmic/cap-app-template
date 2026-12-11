@@ -26,6 +26,11 @@ jobs:
         run: |
           npm run format
           git diff -- src srv test
-      - name: Inspect dependency audit
+      - name: Inspect compatible dependency audit fix
         if: always()
-        run: npm audit --json || true
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          echo LOCKFILE_START
+          cat package-lock.json
+          echo LOCKFILE_END
+          npm audit --json || true

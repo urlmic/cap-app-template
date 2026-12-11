@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { before, test } = require("node:test");
+const { test } = require("node:test");
 
 module.exports = function taskContract(project) {
   const cds = require("@sap/cds");
@@ -11,18 +11,14 @@ module.exports = function taskContract(project) {
   const absentID = "44444444-4444-4444-8444-444444444444";
   const base = "/odata/v4/tasks";
 
-  before(async () => {
-    const ready = await GET(base + "/$metadata");
-    assert.equal(ready.status, 200, JSON.stringify(ready.data));
+  async function seed(ID, status) {
     await cds.run(
-      cds.ql.INSERT.into("template.tasks.Tasks").entries([
-        { ID: openID, title: "Open task", status: "open" },
-        { ID: completedID, title: "Completed task", status: "completed" },
-      ]),
+      cds.ql.INSERT.into("template.tasks.Tasks").entries({ ID, title: "Test task", status }),
     );
-  });
+  }
 
   test("the action completes an open task and persists the decision", async () => {
+    await seed(openID, "open");
     const response = await POST(base + "/completeTask", { ID: openID });
     assert.equal(response.status, 200, JSON.stringify(response.data));
     assert.equal(response.data.status, "completed");
@@ -37,6 +33,7 @@ module.exports = function taskContract(project) {
   });
 
   test("generic writes cannot bypass the command", async () => {
+    await seed(completedID, "completed");
     const response = await PATCH(base + "/Tasks(" + completedID + ")", { status: "open" });
     assert.ok([403, 405].includes(response.status), JSON.stringify(response.data));
     const stored = await GET(base + "/Tasks(" + completedID + ")");
