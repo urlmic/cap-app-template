@@ -31,6 +31,10 @@ npm run ci
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for verification commands. The CI gate checks source code, unit and HTTP behavior, creates a CAP build with `cds build --production`, and runs the HTTP contract against the compiled service.
 
+### Dependency security
+
+CI audits production dependencies separately. As of 2026-12-12, the locked CAP 9 CLI has a transitive development dependency on `ws` 8.22.1 affected by [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). The upstream CLI shrinkwrap retains that version despite a compatible npm audit fix and a scoped override. Keep development servers on trusted networks, and review the finding when updating the CAP CLI. The production dependency audit found no vulnerabilities at initialization.
+
 ## Architecture
 
 Read [Architecture](docs/architecture.md) for responsibilities, boundaries, configuration, transactions and how to evolve the application.

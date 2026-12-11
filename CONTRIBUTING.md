@@ -16,7 +16,7 @@ Use Node.js 24 and npm. With mise, run `mise install`.
 | `npm run test:built` | Test the compiled app after a build |
 | `npm run ci` | Run the complete local integration gate |
 
-Use the smallest relevant checks during development. Run the HTTP contract when changing service contracts, authorization, persistence, transactions or handler mappings. Run the built test when changing packaging, model layout or build configuration. CI runs the complete gate. Report actual check results and any material gaps.
+Use the smallest relevant checks during development. Run the HTTP contract when changing service contracts, authorization, persistence, transactions or handler mappings. Run the built test when changing packaging, model layout or build configuration. CI runs the complete gate and audits production dependencies. Report actual check results and any material gaps.
 
 ## Git and integration
 
