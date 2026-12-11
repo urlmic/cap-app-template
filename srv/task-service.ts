@@ -14,20 +14,38 @@ export default class TaskService extends cds.ApplicationService {
     this.on("completeTask", async (req) => {
       const id: unknown = req.data.ID;
       if (typeof id !== "string" || id.length === 0) {
-        return req.reject(400, "TASK_ID_REQUIRED");
+        return req.reject({
+          status: 400,
+          code: "TASK_ID_REQUIRED",
+          message: "Task ID is required",
+        });
       }
 
       const row = await cds.run(SELECT.one.from(tasks).where({ ID: id }));
-      if (!row) return req.reject(404, "TASK_NOT_FOUND");
+      if (!row) {
+        return req.reject({ status: 404, code: "TASK_NOT_FOUND", message: "Task not found" });
+      }
 
       const status = readStatus(row.status);
       const decision = completeTask(status);
-      if (decision.kind === "rejected") return req.reject(409, decision.code);
+      if (decision.kind === "rejected") {
+        return req.reject({
+          status: 409,
+          code: decision.code,
+          message: "Task is already completed",
+        });
+      }
 
       const changed = await cds.run(
         UPDATE.entity(tasks).set({ status: decision.status }).where({ ID: id, status }),
       );
-      if (changed !== 1) return req.reject(409, "TASK_CONFLICT");
+      if (changed !== 1) {
+        return req.reject({
+          status: 409,
+          code: "TASK_CONFLICT",
+          message: "Task changed concurrently",
+        });
+      }
 
       return { ID: id, title: row.title, status: decision.status };
     });

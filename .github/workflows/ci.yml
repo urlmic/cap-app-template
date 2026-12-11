@@ -26,10 +26,12 @@ jobs:
         run: |
           npm run format
           git diff -- src srv test
-      - name: Inspect compatible dependency audit fix
+      - name: Inspect scoped dependency override
         if: always()
         run: |
-          npm audit fix --package-lock-only --ignore-scripts || true
+          npm pkg set 'overrides.@sap/cds-dk.ws=^8.23.0'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json || true
           echo LOCKFILE_START
           cat package-lock.json
           echo LOCKFILE_END
