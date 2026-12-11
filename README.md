@@ -1,49 +1,53 @@
-# Repository template
+# CAP application template
 
-A minimal, technology-neutral starting point for repositories maintained by people and agents. It defines where project knowledge lives and how contributors discover local rules. It does not impose a language, runtime, build system, license or agent framework.
+A single-package SAP CAP Node.js application starter with TypeScript, a fast unit-test loop and a real CAP integration test. It demonstrates generic reads and one explicit state-changing action backed by an independent business decision.
 
-## Start a project
+## Quick start
 
-Use GitHub's template feature once enabled, or copy the starter files selectively into an existing repository. Replace this README with the project's purpose, scope, entry points and actual setup instructions. Tailor [AGENTS.md](AGENTS.md) to the project's constraints and [CONTRIBUTING.md](CONTRIBUTING.md) to its real workflow. Review the PR template and editor/ignore defaults. Do not copy over existing project rules without reviewing them.
+Requires Node.js 24 and npm. Optionally run `mise install` first.
 
-No tooling or checks are configured in this starter. Do not claim that a project has passed verification until applicable checks exist and have run.
+```sh
+npm ci
+npm run dev
+```
 
-## Project knowledge conventions
+Read the sample tasks at `http://localhost:4004/odata/v4/tasks/Tasks`. Complete the example task with the following request.
 
-| Location | Responsibility | Create when |
-|---|---|---|
-| README.md | Purpose, scope and getting started | Always |
-| AGENTS.md | Project-specific invariants and conditional reading pointers | Always |
-| CONTRIBUTING.md | Shared contribution, verification and integration rules | Always |
-| GLOSSARY.md | Stable domain terminology and distinctions | Shared terms need clarification |
-| docs/adr/NNNN-slug.md | Durable decision, rationale and consequences | A decision is consequential or otherwise likely to be misunderstood |
-| docs/architecture.md | Current system structure, boundaries and ownership | Useful for understanding the system |
-| ROADMAP.md | Intended outcomes, milestones and progress | Multi-step work needs durable coordination |
+```sh
+curl -X POST http://localhost:4004/odata/v4/tasks/completeTask \
+  -H 'Content-Type: application/json' \
+  -d '{"ID":"11111111-1111-4111-8111-111111111111"}'
+```
 
-One authoritative source per concern. Link rather than repeat; use existing authoritative locations when adopting the conventions. Do not create empty optional documents.
+The first call completes the task; a subsequent call is rejected. The development database is an in-memory SQLite database. It resets when the development application restarts.
 
-A glossary entry gives the term, precise meaning, and a useful example or contrast when necessary. Label proposed meanings as provisional until accepted; separate unresolved questions from established terminology.
+## Development
 
-An ADR needs a title, status (Proposed, Accepted, Rejected or Superseded), date, context, decision, rationale and consequences. Add decision authority, alternatives, evidence and revisit conditions when material. Link superseding decisions and preserve the original status history. A proposal or implementation is not proof of approval.
+```sh
+npm run test:watch
+npm run test:integration
+npm run ci
+```
 
-Architecture describes the actual system; clearly label intended changes. A roadmap describes planned outcomes, not proof of delivery. Use an existing tracker instead when it is authoritative.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for verification commands. The CI gate checks source code, unit and HTTP behavior, creates a CAP build with `cds build --production`, and runs the HTTP contract against the compiled service.
 
-## Verification interface
+## Architecture
 
-Document the actual runnable commands in CONTRIBUTING.md. Where useful, expose native commands through a task runner (mise is optional).
+Read [Architecture](docs/architecture.md) for responsibilities, boundaries, configuration, transactions and how to evolve the application.
 
-| Task | Meaning |
-|---|---|
-| setup | Prepare the development environment |
-| check | Fast static or structural checks; document any smoke checks |
-| test | Behavioral verification |
-| build | Produce reproducible deliverables |
-| ci | Applicable local integration gate; disclose checks only available elsewhere |
+| Path | Responsibility |
+| --- | --- |
+| `db/` | Persistence models and local sample data |
+| `srv/` | Service contracts and CAP handlers |
+| `src/domain/` | Independent business rules |
+| `test/unit/` | Rule tests without CAP |
+| `test/integration/` | HTTP contract tests |
+| `gen/` | Generated build output |
 
-Implement only applicable tasks. No successful no-op checks or fictitious commands. Use native tooling and existing locked dependencies. For Python projects using uv, let uv own the project Python version and environment; mise may provide uv globally. Other project toolchains remain local decisions.
+The starter targets CAP 9 and Node.js 24. TypeScript declarations for CAP come from `@cap-js/cds-types`. CDS Typer is included for the standard TypeScript build task.
 
-## Adoption and evolution
+## Production and growth
 
-The template is a starting snapshot, not an automatically inherited policy. Preserve existing project contracts, tool ownership and documented decisions when adopting updates. Apply changes through reviewed diffs; migrate old decision logs only when useful and preserve status and provenance. General engineering guidance and explicit workflow prompts live outside individual repositories.
+The example uses SQLite for local development and tests. It does not configure production persistence, authentication, BTP service instances or deployment descriptors. Add the appropriate environment-specific dependencies and bindings before deploying.
 
-The template's own development record is kept on the separate `template-development` branch; do not include that branch when initializing a new project.
+Keep a single CAP package while services share a build and deployment lifecycle. Consider a workspace monorepo when applications need independent deployment or shared packages with independently maintained contracts.

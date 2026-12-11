@@ -1,3 +1,19 @@
-# OS-generated clutter only. Add project-specific exclusions deliberately.
+# OS-generated files
 .DS_Store
 Thumbs.db
+
+# Dependencies and generated artifacts
+node_modules/
+gen/
+@cds-models/
+coverage/
+*.sqlite
+*.sqlite-*
+*.db
+
+# Local credentials and bindings
+.env
+.env.*
+!.env.example
+.cdsrc-private.json
+default-env.json

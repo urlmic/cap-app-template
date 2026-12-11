@@ -1,15 +1,11 @@
 # Repository instructions
 
-Read [README.md](README.md) for purpose and entry points and [CONTRIBUTING.md](CONTRIBUTING.md) for shared contribution and verification rules.
+Read [README.md](README.md) for purpose and entry points and [CONTRIBUTING.md](CONTRIBUTING.md) for verification and contribution rules. Read [Architecture](docs/architecture.md) when changing service behavior, module boundaries, models, transactions or integrations.
 
-<!-- Customize before project work:
-- State the project-specific invariants and constraints that changes must preserve.
-- Name canonical sources, generated outputs and ownership boundaries.
-- Add conditional reading pointers: when changing X, read Y.
-- Identify sensitive data, restricted effects and special verification needs.
-- Remove irrelevant guidance. Do not copy global engineering instructions.
--->
+- Keep business decisions independently executable without CAP. Keep CDS boundary models, CAP requests, CQN, database rows and integration code at their respective boundaries.
+- Protect the sample task state transition through the command. Generic CRUD must not bypass its invariant.
+- Use CAP's request transaction for effects inside handlers. Make consistency across systems explicit when adding remote effects.
+- Treat `gen/` and `@cds-models/` as generated. Do not edit or commit them.
+- Keep credentials and real environment bindings out of version control.
 
 When an existing glossary, ADR, architecture document or other authoritative project source is relevant to the change, inspect it before acting. Distinguish current behavior, accepted decisions, hypotheses and intended future work. Resolve material contradictions rather than silently promoting provisional information to policy.
-
-Keep project-specific instructions here or at the appropriate narrower scope. Shared rules belong in CONTRIBUTING.md; actual executable checks belong in the project's tooling.
