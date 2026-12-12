@@ -1,12 +1,20 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
-module.exports = function taskContract(project) {
+module.exports = function taskContract(project, expectedSampleStatus) {
   const cds = require("@sap/cds");
   const { GET, POST, PATCH, defaults } = cds.test(project);
   defaults.validateStatus = () => true;
 
   const base = "/odata/v4/tasks";
+  const sampleID = "11111111-1111-4111-8111-111111111111";
+
+  test("sample data has the expected deployment scope", async () => {
+    const response = await GET(base + "/Tasks(" + sampleID + ")");
+    assert.equal(response.status, expectedSampleStatus, JSON.stringify(response.data));
+    if (expectedSampleStatus === 200) assert.equal(response.data.status, "open");
+  });
+
   const cases = [
     {
       name: "the action completes an open task, persists it and rejects repetition",

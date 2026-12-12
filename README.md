@@ -19,7 +19,7 @@ curl -X POST http://localhost:4004/odata/v4/tasks/completeTask \
   -d '{"ID":"11111111-1111-4111-8111-111111111111"}'
 ```
 
-The first call completes the task; a subsequent call is rejected. The development database is an in-memory SQLite database. It resets when the development application restarts.
+The first call completes the task; a subsequent call is rejected. The sample record is loaded from `test/data/` for local development. The development database is an in-memory SQLite database. It resets when the development application restarts.
 
 ## Development
 
@@ -41,7 +41,8 @@ Read [Architecture](docs/architecture.md) for responsibilities, boundaries, conf
 
 | Path | Responsibility |
 | --- | --- |
-| `db/` | Persistence models and local sample data |
+| `db/` | Persistence models and production initial data, if needed |
+| `test/data/` | Local development and test seed data |
 | `srv/` | Service contracts and CAP handlers |
 | `src/domain/` | Independent business rules |
 | `src/application/` | Use cases and their ports |
